@@ -1,0 +1,60 @@
+@import "tailwindcss";
+
+/* 갸또살롱 디자인 시스템 (노션 '디자인 시스템' 문서 · 피그마 '디자인 · V1.0' 기준) */
+@theme {
+  --color-ivory: #fbf8f3; /* 바탕 Salon Ivory */
+  --color-plate: #fcfaf6; /* 사진 칸 Plate White */
+  --color-creme: #f1e8da; /* 칩 Crème */
+  --color-cacao: #2b1d16; /* 글자 Cacao Brown */
+  --color-mute: #7d6e64; /* 보조 글자 */
+  --color-line: #e8dfd2; /* 구분선 */
+  --color-gilt: #b8975a; /* 얇은 강조 */
+  --color-bordeaux: #6e1f2a; /* 주요 버튼·스플래시 */
+  --color-disabled: #cfc5b8;
+
+  --font-sans: var(--font-noto-sans-kr), system-ui, sans-serif;
+  --font-title: var(--font-gowun-batang), serif;
+  --font-display: var(--font-marcellus), serif;
+  --font-french: var(--font-cormorant), serif;
+}
+
+html {
+  background: var(--color-ivory);
+  color: var(--color-cacao);
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  min-height: 100dvh;
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
+  color: var(--color-mute);
+  text-transform: uppercase;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+.no-scrollbar { scrollbar-width: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+@keyframes splash-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes splash-out { from { opacity: 1; } to { opacity: 0; visibility: hidden; } }
+@keyframes sheet-up { from { transform: translateY(100%); } to { transform: translateY(0); } }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+
+/* 스플래시: 부트 스크립트가 html[data-splash]를 붙였을 때만 보임 */
+.splash { display: none; }
+html[data-splash] .splash { display: flex; }
+html[data-splash] body { overflow: hidden; }
