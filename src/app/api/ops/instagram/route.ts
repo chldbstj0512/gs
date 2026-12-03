@@ -22,6 +22,11 @@ export async function GET(req: NextRequest) {
   const token = process.env.INSTAGRAM_ACCESS_TOKEN;
   if (!token) return Response.json({ error: "INSTAGRAM_ACCESS_TOKEN is not set" }, { status: 500 });
 
+  if (req.nextUrl.searchParams.get("perms")) {
+    const r = await getJson(`https://graph.facebook.com/me/permissions?access_token=${encodeURIComponent(token)}`);
+    return Response.json(r.body);
+  }
+
   const username = (req.nextUrl.searchParams.get("u") ?? "").replace(/^@/, "").trim();
   const limit = Math.min(Number(req.nextUrl.searchParams.get("limit") ?? 30) || 30, 50);
   const t = encodeURIComponent(token);
