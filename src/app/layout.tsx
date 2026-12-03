@@ -42,7 +42,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "https://gateausalon.com";
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: {
-    default: "갸또살롱 · 이번 겨울, 파티시에의 손끝에서",
+    default: "갸또살롱 · 모두가 기다려 온, 파티세리의 크리스마스",
     template: "%s · 갸또살롱",
   },
   description:
