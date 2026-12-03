@@ -9,8 +9,8 @@ import { adminClient } from "@/lib/supabase";
  */
 const PUBLIC_HOSTS = new Set(["gateausalon.com", "www.gateausalon.com"]);
 const XMAS = /크리스마스|노엘|부쉬|뷔슈|브쉬|산타|루돌프|홀리데이|눈사람|christmas|no[eë]l|b[uû]che|holiday|festive|santa/i;
-const SINCE = "2026-10-15";
-const CAKE = /케이크|부쉬|뷔슈|브쉬|타르트|cake|b[uû]che|g[âa]teau|entremet|슈톨렌|stollen/i; // 올해 시즌 게시물만
+const SINCE = "2026-10-15"; // 올해 시즌 게시물만
+const CAKE = /케이크|부쉬|뷔슈|브쉬|타르트|cake|b[uû]che|g[âa]teau|entremet|슈톨렌|stollen/i;
 
 type Media = {
   id: string;
@@ -39,6 +39,8 @@ export async function GET(req: NextRequest) {
 
   const sp = req.nextUrl.searchParams;
   const max = Math.min(Math.max(Number(sp.get("max") ?? 3), 1), 6);
+  // any=1: 크리스마스 게시물이 없는 곳은 최근 디저트 사진으로 (케이크 우선)
+  const anyPost = sp.get("any") === "1";
   const names = (sp.get("u") ?? "")
     .split(",")
     .map((s) => s.trim().replace(/^@/, ""))
@@ -60,7 +62,7 @@ export async function GET(req: NextRequest) {
       continue;
     }
     const picked = media
-      .filter((m) => m.timestamp >= SINCE && XMAS.test(m.caption ?? "") && imageOf(m))
+      .filter((m) => m.timestamp >= SINCE && (anyPost || XMAS.test(m.caption ?? "")) && imageOf(m))
       // 케이크 이야기가 있는 게시물을 먼저 (호텔은 다이닝·객실 홍보가 섞여 있어서)
       .sort((a, b) => Number(CAKE.test(b.caption ?? "")) - Number(CAKE.test(a.caption ?? "")))
       .slice(0, max);
