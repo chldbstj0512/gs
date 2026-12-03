@@ -1,0 +1,56 @@
+import type { NextRequest } from "next/server";
+
+/**
+ * 운영용: 파티세리 인스타 공개 게시물 읽기 (Business Discovery).
+ * gateausalon.com 도메인에서는 막고, Vercel 로그인 보호가 걸린 배포 주소에서만 열려요.
+ * GET /api/ops/instagram?u=<인스타 아이디>&limit=30
+ */
+const PUBLIC_HOSTS = new Set(["gateausalon.com", "www.gateausalon.com"]);
+
+type Attempt = { host: string; ok: boolean; status?: number; error?: unknown };
+
+async function getJson(url: string) {
+  const res = await fetch(url, { cache: "no-store" });
+  const body = await res.json().catch(() => null);
+  return { ok: res.ok, status: res.status, body };
+}
+
+export async function GET(req: NextRequest) {
+  const host = (req.headers.get("x-forwarded-host") ?? req.headers.get("host") ?? "").split(":")[0];
+  if (PUBLIC_HOSTS.has(host)) return new Response("Not found", { status: 404 });
+
+  const token = process.env.INSTAGRAM_ACCESS_TOKEN;
+  if (!token) return Response.json({ error: "INSTAGRAM_ACCESS_TOKEN is not set" }, { status: 500 });
+
+  const username = (req.nextUrl.searchParams.get("u") ?? "").replace(/^@/, "").trim();
+  const limit = Math.min(Number(req.nextUrl.searchParams.get("limit") ?? 30) || 30, 50);
+  const t = encodeURIComponent(token);
+
+  // 1) 내 인스타 계정 ID 찾기 (Instagram 로그인 토큰 → graph.instagram.com, 그 밖에는 graph.facebook.com)
+  const attempts: Attempt[] = [];
+  let me: { id: string; username?: string; base: string } | null = null;
+  for (const base of ["https://graph.instagram.com", "https://graph.facebook.com"]) {
+    const r = await getJson(`${base}/me?fields=user_id,id,username&access_token=${t}`);
+    attempts.push({ host: base, ok: r.ok, status: r.status, error: r.ok ? undefined : r.body?.error?.message });
+    if (r.ok && r.body) {
+      me = { id: String(r.body.user_id ?? r.body.id), username: r.body.username, base };
+      break;
+    }
+  }
+  if (!me) return Response.json({ error: "토큰으로 내 계정을 찾지 못했어요", attempts }, { status: 502 });
+  if (!username) return Response.json({ me });
+
+  // 2) 다른 프로페셔널 계정 공개 정보·게시물
+  const fields =
+    `business_discovery.username(${username}){username,name,biography,website,followers_count,media_count,profile_picture_url,` +
+    `media.limit(${limit}){id,caption,media_type,media_url,thumbnail_url,permalink,timestamp,children{media_type,media_url}}}`;
+  const bases = [me.base, me.base.includes("instagram") ? "https://graph.facebook.com" : "https://graph.instagram.com"];
+  for (const base of bases) {
+    const r = await getJson(`${base}/${me.id}?fields=${encodeURIComponent(fields)}&access_token=${t}`);
+    attempts.push({ host: base, ok: r.ok, status: r.status, error: r.ok ? undefined : r.body?.error });
+    if (r.ok && r.body?.business_discovery) {
+      return Response.json({ me: { id: me.id, username: me.username }, via: base, account: r.body.business_discovery });
+    }
+  }
+  return Response.json({ error: "게시물을 불러오지 못했어요", me: { id: me.id, username: me.username }, attempts }, { status: 502 });
+}
