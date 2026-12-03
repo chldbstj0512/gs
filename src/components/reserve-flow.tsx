@@ -25,6 +25,13 @@ function dateLabel(iso: string) {
   const w = new Date(Date.UTC(y, m - 1, d)).getUTCDay();
   return `${m}월 ${d}일 (${WEEK[w]})`;
 }
+/** 받침에 따라 와/과: 재인과, 테스트 파티세리와 (영문 등 한글이 아니면 '와') */
+function withWa(name: string) {
+  const last = name.trim().slice(-1);
+  const code = last.charCodeAt(0) - 0xac00;
+  const hasBatchim = code >= 0 && code <= 11171 && code % 28 !== 0;
+  return `${name}${hasBatchim ? "과" : "와"}`;
+}
 const timeLabel = (t: string) => t.slice(0, 5);
 function formatPhone(raw: string) {
   const d = raw.replace(/\D/g, "").slice(0, 11);
@@ -127,7 +134,9 @@ export function ReserveFlow({ cake, slots }: { cake: Cake; slots: PickupSlot[] }
         <p className="eyebrow">MERCI</p>
         <h1 className="mt-3 font-title text-[24px] font-bold">예약이 신청되었어요</h1>
         <p className="mt-4 text-[15px] leading-[1.75]">
-          따뜻한 크리스마스 케이크를 {done.patisserieName}와 함께해 주셔서 감사합니다. 예약 가능 여부를 문자로 안내해 드릴게요.
+          {withWa(done.patisserieName)} 함께해 주셔서 감사합니다.
+          <br />
+          예약 가능 여부를 문자로 안내해 드릴게요.
         </p>
         <dl className="mt-8 border-y border-line py-3 text-[14px]">
           <Line k="케이크" v={`${cake.name_ko} · ${size?.label} × ${quantity}`} />
@@ -135,7 +144,7 @@ export function ReserveFlow({ cake, slots }: { cake: Cake; slots: PickupSlot[] }
           <Line k="연락처" v={done.maskedPhone} />
         </dl>
         <p className="mt-4 text-[12px] leading-relaxed text-mute">
-          아직 예약이 확정된 건 아니에요. 파티세리에서 확인한 뒤 결제와 확정을 안내해 드려요.
+          결제와 예약 확정은 파티세리에서 안내해 드려요.
         </p>
         <div className="mt-auto pt-10">
           <Link href="/noel-2026" className="flex h-12 items-center justify-center rounded-[4px] border border-cacao text-[15px]">
