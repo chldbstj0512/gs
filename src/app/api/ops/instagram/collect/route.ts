@@ -68,13 +68,17 @@ export async function GET(req: NextRequest) {
         const path = `${u}/${m.id}.${type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg"}`;
         const up = await db.storage.from("drafts").upload(path, await img.arrayBuffer(), { contentType: type, upsert: true });
         if (up.error) continue;
-        const signed = await db.storage.from("drafts").createSignedUrl(path, 60 * 60 * 24 * 7);
-        saved.push({ path, post: m.permalink, date: m.timestamp.slice(0, 10), caption: (m.caption ?? "").slice(0, 80), url: signed.data?.signedUrl });
+        saved.push({ path, post: m.permalink, date: m.timestamp.slice(0, 10), caption: (m.caption ?? "").replace(/\s+/g, " ").slice(0, 50) });
       } catch {
         // 한 장 실패해도 나머지는 계속
       }
     }
-    results.push({ u, ok: true, matched: picked.length, saved });
+    // 지난 시즌·오탐으로 예전에 저장된 사진은 지운다 (이번에 고른 것만 남김)
+    const keep = new Set(saved.map((x) => x.path));
+    const old = await db.storage.from("drafts").list(u);
+    const stale = (old.data ?? []).map((f) => `${u}/${f.name}`).filter((p) => !keep.has(p));
+    if (stale.length) await db.storage.from("drafts").remove(stale);
+    results.push({ u, ok: true, matched: picked.length, saved, removed: stale.length });
   }
   return Response.json(results);
 }
