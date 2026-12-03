@@ -26,14 +26,40 @@ export async function GET(req: NextRequest) {
   const limit = Math.min(Number(req.nextUrl.searchParams.get("limit") ?? 30) || 30, 50);
   const t = encodeURIComponent(token);
 
-  // 1) 내 인스타 계정 ID 찾기 (Instagram 로그인 토큰 → graph.instagram.com, 그 밖에는 graph.facebook.com)
+  // 1) 내 인스타 계정 ID 찾기. 토큰 종류마다 다른 곳에 있어서 차례로 시도해요.
   const attempts: Attempt[] = [];
   let me: { id: string; username?: string; base: string } | null = null;
-  for (const base of ["https://graph.instagram.com", "https://graph.facebook.com"]) {
-    const r = await getJson(`${base}/me?fields=user_id,id,username&access_token=${t}`);
-    attempts.push({ host: base, ok: r.ok, status: r.status, error: r.ok ? undefined : r.body?.error?.message });
-    if (r.ok && r.body) {
-      me = { id: String(r.body.user_id ?? r.body.id), username: r.body.username, base };
+  const IG = "https://graph.instagram.com";
+  const FB = "https://graph.facebook.com";
+  const probes: { base: string; path: string; pick: (b: Record<string, unknown>) => { id?: string; username?: string } | null }[] = [
+    { base: IG, path: "/me?fields=user_id,username", pick: (b) => ({ id: b.user_id as string, username: b.username as string }) },
+    { base: FB, path: "/me?fields=id,username,name", pick: (b) => (b.username ? { id: b.id as string, username: b.username as string } : null) },
+    {
+      base: FB,
+      path: "/me/accounts?fields=instagram_business_account{id,username}",
+      pick: (b) => {
+        const rows = (b.data as { instagram_business_account?: { id: string; username: string } }[] | undefined) ?? [];
+        const ig = rows.find((r) => r.instagram_business_account)?.instagram_business_account;
+        return ig ? { id: ig.id, username: ig.username } : null;
+      },
+    },
+    {
+      base: FB,
+      path: "/me/instagram_accounts?fields=id,username",
+      pick: (b) => {
+        const row = ((b.data as { id: string; username: string }[] | undefined) ?? [])[0];
+        return row ? { id: row.id, username: row.username } : null;
+      },
+    },
+  ];
+  const igUserParam = req.nextUrl.searchParams.get("me");
+  if (igUserParam) me = { id: igUserParam, base: FB };
+  for (const p of me ? [] : probes) {
+    const r = await getJson(`${p.base}${p.path}${p.path.includes("?") ? "&" : "?"}access_token=${t}`);
+    const picked = r.ok && r.body ? p.pick(r.body) : null;
+    attempts.push({ host: p.base + p.path.split("?")[0], ok: !!picked, status: r.status, error: r.ok ? (picked ? undefined : r.body) : r.body?.error?.message });
+    if (picked?.id) {
+      me = { id: String(picked.id), username: picked.username, base: p.base };
       break;
     }
   }
