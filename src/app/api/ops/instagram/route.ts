@@ -75,7 +75,11 @@ export async function GET(req: NextRequest) {
     }
   }
   if (!me) return Response.json({ error: "토큰으로 내 계정을 찾지 못했어요", attempts }, { status: 502 });
-  if (!username) return Response.json({ me });
+  if (!username) {
+    // 내 계정 기본 정보가 읽히는지(토큰·instagram_basic 확인용)
+    const r = await getJson(`${me.base}/${me.id}?fields=username,media_count&access_token=${t}`);
+    return Response.json({ me, self: r.ok ? r.body : r.body?.error });
+  }
 
   // 2) 다른 프로페셔널 계정 공개 정보·게시물
   const fields =
