@@ -9,7 +9,8 @@ import { adminClient } from "@/lib/supabase";
  */
 const PUBLIC_HOSTS = new Set(["gateausalon.com", "www.gateausalon.com"]);
 const XMAS = /크리스마스|노엘|부쉬|뷔슈|브쉬|산타|루돌프|홀리데이|눈사람|christmas|no[eë]l|b[uû]che|holiday|festive|santa/i;
-const SINCE = "2026-10-15"; // 올해 시즌 게시물만
+const SINCE = "2026-10-15";
+const CAKE = /케이크|부쉬|뷔슈|브쉬|타르트|cake|b[uû]che|g[âa]teau|entremet|슈톨렌|stollen/i; // 올해 시즌 게시물만
 
 type Media = {
   id: string;
@@ -58,7 +59,11 @@ export async function GET(req: NextRequest) {
       results.push({ u, ok: false, error: body?.error?.message });
       continue;
     }
-    const picked = media.filter((m) => m.timestamp >= SINCE && XMAS.test(m.caption ?? "") && imageOf(m)).slice(0, max);
+    const picked = media
+      .filter((m) => m.timestamp >= SINCE && XMAS.test(m.caption ?? "") && imageOf(m))
+      // 케이크 이야기가 있는 게시물을 먼저 (호텔은 다이닝·객실 홍보가 섞여 있어서)
+      .sort((a, b) => Number(CAKE.test(b.caption ?? "")) - Number(CAKE.test(a.caption ?? "")))
+      .slice(0, max);
     const saved = [];
     for (const m of picked) {
       try {
@@ -68,7 +73,7 @@ export async function GET(req: NextRequest) {
         const path = `${u}/${m.id}.${type.includes("png") ? "png" : type.includes("webp") ? "webp" : "jpg"}`;
         const up = await db.storage.from("drafts").upload(path, await img.arrayBuffer(), { contentType: type, upsert: true });
         if (up.error) continue;
-        saved.push({ path, post: m.permalink, date: m.timestamp.slice(0, 10), caption: (m.caption ?? "").replace(/\s+/g, " ").slice(0, 50) });
+        saved.push({ cake: CAKE.test(m.caption ?? ""), path, post: m.permalink, date: m.timestamp.slice(0, 10), caption: (m.caption ?? "").replace(/\s+/g, " ").slice(0, 50) });
       } catch {
         // 한 장 실패해도 나머지는 계속
       }
