@@ -33,7 +33,16 @@ export async function GET(req: NextRequest) {
   const FB = "https://graph.facebook.com";
   const probes: { base: string; path: string; pick: (b: Record<string, unknown>) => { id?: string; username?: string } | null }[] = [
     { base: IG, path: "/me?fields=user_id,username", pick: (b) => ({ id: b.user_id as string, username: b.username as string }) },
-    { base: FB, path: "/me?fields=id,username,name", pick: (b) => (b.username ? { id: b.id as string, username: b.username as string } : null) },
+    {
+      // 토큰에 연결된 인스타 계정 ID는 debug_token의 instagram_basic 대상에 들어 있어요.
+      base: FB,
+      path: `/debug_token?input_token=${t}`,
+      pick: (b) => {
+        const scopes = ((b.data as { granular_scopes?: { scope: string; target_ids?: string[] }[] } | undefined)?.granular_scopes) ?? [];
+        const id = scopes.find((g) => g.scope === "instagram_basic")?.target_ids?.[0];
+        return id ? { id } : null;
+      },
+    },
     {
       base: FB,
       path: "/me/accounts?fields=instagram_business_account{id,username}",
@@ -45,9 +54,11 @@ export async function GET(req: NextRequest) {
     },
     {
       base: FB,
-      path: "/me/instagram_accounts?fields=id,username",
+      path: "/me/businesses?fields=id,instagram_accounts{id,username},owned_instagram_accounts{id,username}",
       pick: (b) => {
-        const row = ((b.data as { id: string; username: string }[] | undefined) ?? [])[0];
+        type Acc = { data?: { id: string; username: string }[] };
+        const biz = (b.data as { instagram_accounts?: Acc; owned_instagram_accounts?: Acc }[] | undefined) ?? [];
+        const row = biz.flatMap((x) => [...(x.owned_instagram_accounts?.data ?? []), ...(x.instagram_accounts?.data ?? [])])[0];
         return row ? { id: row.id, username: row.username } : null;
       },
     },
