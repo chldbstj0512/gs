@@ -63,7 +63,7 @@ export async function GET(req: NextRequest) {
       },
     },
   ];
-  const igUserParam = req.nextUrl.searchParams.get("me");
+  const igUserParam = req.nextUrl.searchParams.get("me") || process.env.INSTAGRAM_USER_ID;
   if (igUserParam) me = { id: igUserParam, base: FB };
   for (const p of me ? [] : probes) {
     const r = await getJson(`${p.base}${p.path}${p.path.includes("?") ? "&" : "?"}access_token=${t}`);
