@@ -46,7 +46,7 @@ export const metadata: Metadata = {
     template: "%s · 갸또살롱",
   },
   description:
-    "검증된 파티시에의 노엘 2026 크리스마스 케이크를 모았어요. 여기서 바로 예약을 신청하면 파티세리가 직접 연락드려요.",
+    "검증된 파티시에의 노엘 2026 크리스마스 케이크를 모았어요. 예약 신청까지 한 번에.",
   openGraph: {
     siteName: "GÂTEAU SALON",
     locale: "ko_KR",

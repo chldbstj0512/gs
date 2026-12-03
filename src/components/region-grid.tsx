@@ -5,6 +5,13 @@ import type { CakeSummary } from "@/lib/data";
 import { CakeGrid } from "./cake";
 
 const REGIONS = ["전체", "서울", "수원", "대구", "부산"] as const;
+const REGION_EN: Record<(typeof REGIONS)[number], string> = {
+  전체: "ALL",
+  서울: "SEOUL",
+  수원: "SUWON",
+  대구: "DAEGU",
+  부산: "BUSAN",
+};
 
 export function RegionGrid({ cakes, checkedLabel }: { cakes: CakeSummary[]; checkedLabel: string | null }) {
   const [region, setRegion] = useState<(typeof REGIONS)[number]>("전체");
@@ -22,12 +29,13 @@ export function RegionGrid({ cakes, checkedLabel }: { cakes: CakeSummary[]; chec
               key={r}
               role="tab"
               aria-selected={on}
+              aria-label={r}
               onClick={() => setRegion(r)}
-              className={`shrink-0 rounded-full border px-3.5 py-1.5 text-[13px] transition-colors ${
+              className={`shrink-0 rounded-full border px-3.5 py-1.5 font-display text-[11px] tracking-[0.14em] transition-colors ${
                 on ? "border-cacao bg-cacao text-ivory" : "border-line bg-ivory text-cacao"
               }`}
             >
-              {r}
+              {REGION_EN[r]}
             </button>
           );
         })}
