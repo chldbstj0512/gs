@@ -4,13 +4,14 @@ import { useState } from "react";
 import type { CakeSummary } from "@/lib/data";
 import { CakeGrid } from "./cake";
 
-const REGIONS = ["전체", "서울", "수원", "대구", "부산"] as const;
+const REGIONS = ["전체", "서울", "수원", "대구", "부산", "대전"] as const;
 const REGION_EN: Record<(typeof REGIONS)[number], string> = {
   전체: "ALL",
   서울: "SEOUL",
   수원: "SUWON",
   대구: "DAEGU",
   부산: "BUSAN",
+  대전: "DAEJEON",
 };
 
 export function RegionGrid({ cakes, checkedLabel }: { cakes: CakeSummary[]; checkedLabel: string | null }) {
