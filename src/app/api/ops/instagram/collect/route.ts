@@ -8,7 +8,8 @@ import { adminClient } from "@/lib/supabase";
  * gateausalon.com 도메인에서는 막혀요.
  */
 const PUBLIC_HOSTS = new Set(["gateausalon.com", "www.gateausalon.com"]);
-const XMAS = /크리스마스|노엘|노엘|부쉬|뷔슈|브쉬|산타|트리|루돌프|홀리데이|눈사람|christmas|no[eë]l|b[uû]che|holiday|festive|santa/i;
+const XMAS = /크리스마스|노엘|부쉬|뷔슈|브쉬|산타|루돌프|홀리데이|눈사람|christmas|no[eë]l|b[uû]che|holiday|festive|santa/i;
+const SINCE = "2026-10-15"; // 올해 시즌 게시물만
 
 type Media = {
   id: string;
@@ -57,7 +58,7 @@ export async function GET(req: NextRequest) {
       results.push({ u, ok: false, error: body?.error?.message });
       continue;
     }
-    const picked = media.filter((m) => XMAS.test(m.caption ?? "") && imageOf(m)).slice(0, max);
+    const picked = media.filter((m) => m.timestamp >= SINCE && XMAS.test(m.caption ?? "") && imageOf(m)).slice(0, max);
     const saved = [];
     for (const m of picked) {
       try {
